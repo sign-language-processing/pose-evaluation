@@ -8,6 +8,7 @@ from pose_evaluation.evaluation.create_metrics import (
     extract_signature_distance,
     get_metrics,
 )
+from pose_evaluation.metrics.pose_processors import AddTOffsetsToZPoseProcessor
 
 # ---- Tests for extract_signature_distance ----
 
@@ -103,3 +104,17 @@ def test_get_metrics_uniqueness_and_consistency(include_return4, include_masked)
             f"  From name: {name} → {dist_from_name}\n"
             f"  From sig:  {sig} → {dist_from_sig}"
         )
+
+
+@pytest.mark.parametrize("z_speed", [0.1, 1.0, 1000.0])
+def test_construct_metric_passes_z_speed(z_speed):
+    mock_measure = MagicMock()
+    mock_measure.name = "MockMeasure"
+    mock_measure.get_signature.return_value.format.return_value = "default_distance:0.0"
+
+    metric = construct_metric(distance_measure=mock_measure, z_speed=z_speed)
+
+    z_processors = [proc for proc in metric.pose_preprocessors if isinstance(proc, AddTOffsetsToZPoseProcessor)]
+    assert len(z_processors) == 1
+    assert z_processors[0].speed == z_speed
+    assert f"zspeed{z_speed}" in metric.name
