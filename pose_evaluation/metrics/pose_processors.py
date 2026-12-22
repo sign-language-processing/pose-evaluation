@@ -3,7 +3,7 @@ from typing import Any
 
 from pose_format import Pose
 from pose_format.utils.generic import detect_known_pose_format, pose_hide_legs, reduce_holistic
-from spoken_to_signed.gloss_to_pose.concatenate import trim_pose
+from spoken_to_signed.gloss_to_pose import concatenate as s2s_concatenate
 from tqdm import tqdm
 
 from pose_evaluation.metrics.base import Signature
@@ -171,6 +171,31 @@ class TrimMeaninglessFramesPoseProcessor(PoseProcessor):
             return trim_pose(pose.copy(), start=self.start, end=self.end)
         # not supported
         return pose
+
+
+def trim_pose(pose: Pose, start: bool = True, end: bool = True) -> Pose:
+    """Trim leading and/or trailing frames where neither hand is raised. Edits pose in place.
+
+    spoken-to-signed-translation dropped the start/end arguments of its trim_pose
+    (ZurichNLP/spoken-to-signed-translation@072c4ca) and now exposes the frame range as
+    active_signing_span, so the range is computed there and start/end are applied here.
+    """
+    active_signing_span = getattr(s2s_concatenate, "active_signing_span", None)
+    if active_signing_span is None:  # spoken-to-signed-translation before 072c4ca
+        return s2s_concatenate.trim_pose(pose, start=start, end=end)
+
+    if len(pose.body.data) == 0:
+        raise ValueError("Cannot trim an empty pose")
+
+    first_frame, last_frame = active_signing_span(pose)
+    if not start:
+        first_frame = 0
+    if not end:
+        last_frame = len(pose.body.data)
+
+    pose.body.data = pose.body.data[first_frame:last_frame]
+    pose.body.confidence = pose.body.confidence[first_frame:last_frame]
+    return pose
 
 
 class GetHandsOnlyHolisticPoseProcessor(PoseProcessor):
