@@ -97,7 +97,7 @@ def construct_metric(
 
     if z_speed is not None:
         name_pieces.append(f"zspeed{z_speed}")
-        pose_preprocessors.append(AddTOffsetsToZPoseProcessor())
+        pose_preprocessors.append(AddTOffsetsToZPoseProcessor(speed=z_speed))
 
     if normalize:
         name_pieces.append("normalizedbyshoulders")

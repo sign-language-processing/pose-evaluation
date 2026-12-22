@@ -199,7 +199,8 @@ class AddTOffsetsToZPoseProcessor(PoseProcessor):
         self.speed = speed
 
     def process_pose(self, pose: Pose) -> Pose:
-        return add_z_offsets_to_pose(pose)
+        # add_z_offsets_to_pose edits pose.body.data in place, so work on a copy.
+        return add_z_offsets_to_pose(pose.copy(), speed=self.speed)
 
 
 def get_standard_pose_processors(
